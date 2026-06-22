@@ -1,0 +1,21 @@
+{
+  "name": "@org/notes-service",
+  "targets": {
+    "serve": {
+      "executor": "@nx/js:node",
+      "defaultConfiguration": "development",
+      "options": {
+        "buildTarget": "@org/notes-service:build",
+        "watch": true
+      },
+      "configurations": {
+        "development": {
+          "buildTarget": "@org/notes-service:build"
+        },
+        "production": {
+          "buildTarget": "@org/notes-service:build:production"
+        }
+      }
+    }
+  }
+}

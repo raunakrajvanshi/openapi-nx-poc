@@ -1,0 +1,6 @@
+{
+  "name": "@org/auth-service",
+  "version": "0.0.1",
+  "private": true,
+  "description": "Auth microservice — owns /auth/register and /auth/login endpoints and their OpenAPI spec"
+}

@@ -1,0 +1,21 @@
+{
+  "name": "@org/items-service",
+  "targets": {
+    "serve": {
+      "executor": "@nx/js:node",
+      "defaultConfiguration": "development",
+      "options": {
+        "buildTarget": "@org/items-service:build",
+        "watch": true
+      },
+      "configurations": {
+        "development": {
+          "buildTarget": "@org/items-service:build"
+        },
+        "production": {
+          "buildTarget": "@org/items-service:build:production"
+        }
+      }
+    }
+  }
+}

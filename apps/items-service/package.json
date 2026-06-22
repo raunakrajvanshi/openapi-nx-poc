@@ -1,0 +1,6 @@
+{
+  "name": "@org/items-service",
+  "version": "0.0.1",
+  "private": true,
+  "description": "Items microservice — owns /items CRUD endpoints and their OpenAPI spec"
+}

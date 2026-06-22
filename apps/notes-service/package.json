@@ -1,0 +1,6 @@
+{
+  "name": "@org/notes-service",
+  "version": "0.0.1",
+  "private": true,
+  "description": "Notes microservice — owns /notes CRUD endpoints and their OpenAPI spec"
+}

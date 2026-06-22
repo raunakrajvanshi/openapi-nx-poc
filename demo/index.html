@@ -1,0 +1,1364 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Spec-First APIs — Mindbowser Demo</title>
+
+  <!-- Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Prism.js — light theme -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/themes/prism.min.css" />
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/prism.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-yaml.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-typescript.min.js"></script>
+
+  <!-- Mermaid -->
+  <script src="https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.min.js"></script>
+
+  <style>
+    /* ─── Design tokens ─────────────────────────────────────── */
+    :root {
+      --brand:        #2563eb;
+      --brand-strong: #1d4ed8;
+      --brand-ink:    #1e3a8a;
+      --ink:          #0f172a;  /* slate-900 */
+      --ink-soft:     #334155;  /* slate-700 */
+      --muted:        #64748b;  /* slate-500 */
+      --faint:        #94a3b8;  /* slate-400 */
+      --line:         #e2e8f0;  /* slate-200 */
+      --line-soft:    #eef2f7;
+      --surface:      #ffffff;
+      --bg:           #f6f8fb;
+      --radius:       14px;
+      --shadow-sm:    0 1px 2px rgba(15,23,42,0.04), 0 1px 3px rgba(15,23,42,0.06);
+      --shadow-md:    0 8px 24px -6px rgba(15,23,42,0.12), 0 2px 6px -2px rgba(15,23,42,0.06);
+      --shadow-lg:    0 20px 48px -12px rgba(30,58,138,0.18);
+    }
+
+    * { font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif; }
+    code, pre, .mono { font-family: 'JetBrains Mono', ui-monospace, monospace; }
+
+    html { scroll-behavior: smooth; }
+    body {
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+      letter-spacing: -0.011em;
+      text-rendering: optimizeLegibility;
+    }
+
+    /* Type scale */
+    h1, h2, h3 { letter-spacing: -0.025em; }
+    h1 { font-feature-settings: "ss01"; }
+    .eyebrow { font-size: 12px; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; }
+
+    /* Section dividers / scroll offset */
+    section[id] { scroll-margin-top: 72px; }
+
+    /* Nav */
+    .nav-link { transition: color 0.15s; position: relative; padding-bottom: 2px; }
+    .nav-link:hover { color: var(--brand); }
+    .nav-link.active { color: var(--brand); font-weight: 600; }
+
+    /* Cards */
+    .card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow-sm); }
+    .card-hover { transition: box-shadow 0.25s ease, transform 0.25s ease, border-color 0.25s ease; }
+    .card-hover:hover { box-shadow: var(--shadow-md); transform: translateY(-3px); border-color: #cbd5e1; }
+
+    /* Badges */
+    .badge { display: inline-flex; align-items: center; gap: 5px; padding: 3px 11px; border-radius: 100px; font-size: 11px; font-weight: 600; letter-spacing: 0.03em; line-height: 1.6; }
+    .badge-blue { background: #eff6ff; color: #1d4ed8; border: 1px solid #bfdbfe; }
+    .badge-green { background: #f0fdf4; color: #15803d; border: 1px solid #bbf7d0; }
+    .badge-amber { background: #fffbeb; color: #b45309; border: 1px solid #fde68a; }
+    .badge-red   { background: #fef2f2; color: #b91c1c; border: 1px solid #fecaca; }
+    .badge-purple{ background: #f5f3ff; color: #6d28d9; border: 1px solid #ddd6fe; }
+
+    /* Inline code chips */
+    code.chip { font-size: 0.85em; padding: 1.5px 6px; border-radius: 6px; background: #eef2ff; color: var(--brand-strong); border: 1px solid #e0e7ff; font-weight: 500; white-space: nowrap; }
+
+    /* Endpoint buttons */
+    .ep-btn { display: flex; align-items: center; width: 100%; text-align: left; padding: 10px 13px; border-radius: 9px; border: 1.5px solid var(--line); font-family: 'JetBrains Mono', monospace; font-size: 12.5px; background: var(--surface); color: var(--ink-soft); transition: all 0.15s ease; cursor: pointer; }
+    .ep-btn:hover { border-color: #93c5fd; background: #f5f9ff; color: var(--brand-strong); transform: translateX(2px); }
+    .ep-btn.active { border-color: var(--brand); background: #eff6ff; color: var(--brand-strong); font-weight: 600; box-shadow: 0 0 0 3px rgba(37,99,235,0.08); }
+
+    /* Method labels */
+    .method { display: inline-block; padding: 2px 7px; border-radius: 5px; font-size: 10px; font-weight: 700; margin-right: 8px; letter-spacing: 0.03em; }
+    .method-GET    { background: #dcfce7; color: #15803d; }
+    .method-POST   { background: #dbeafe; color: #1e40af; }
+    .method-PUT    { background: #fef9c3; color: #854d0e; }
+    .method-DELETE { background: #fee2e2; color: #991b1b; }
+
+    /* Tabs */
+    .tab-bar { display: flex; border-bottom: 1.5px solid var(--line); margin-bottom: 14px; gap: 2px; }
+    .tab { padding: 8px 14px; font-size: 13px; font-weight: 500; color: var(--muted); border-bottom: 2px solid transparent; margin-bottom: -1.5px; cursor: pointer; transition: all 0.15s; background: none; border-top: none; border-left: none; border-right: none; font-family: 'JetBrains Mono', monospace; }
+    .tab:hover { color: var(--brand); }
+    .tab.active { color: var(--brand); border-bottom-color: var(--brand); font-weight: 600; }
+
+    /* Code blocks */
+    pre[class*="language-"] { border-radius: 10px; font-size: 12.5px; line-height: 1.65; max-height: 400px; overflow: auto; border: 1px solid var(--line); background: #fbfcfe !important; margin: 0; padding: 14px 16px; }
+    code[class*="language-"] { background: none !important; font-family: 'JetBrains Mono', monospace !important; font-size: 12.5px; tab-size: 2; }
+    pre[class*="language-"]::selection, code[class*="language-"] ::selection { background: #c7d7fb; }
+
+    /* Terminal / shell blocks */
+    .terminal { background: linear-gradient(180deg, #111a2e 0%, #0d1424 100%); border-radius: 10px; padding: 16px 18px; font-family: 'JetBrains Mono', monospace; font-size: 12.5px; line-height: 1.85; border: 1px solid #1e293b; box-shadow: inset 0 1px 0 rgba(255,255,255,0.04); }
+    .terminal .comment { color: #64748b; }
+    .terminal .cmd { color: #86efac; }
+    .terminal .port { color: #7dd3fc; }
+    .terminal .warn { color: #fcd34d; }
+
+    /* AI comparison */
+    .ai-bad  { background: linear-gradient(180deg, #fff7f7, #fff5f5); border: 1.5px solid #fca5a5; border-radius: 12px; padding: 18px; }
+    .ai-good { background: linear-gradient(180deg, #f5fdf8, #f0fdf4); border: 1.5px solid #86efac; border-radius: 12px; padding: 18px; }
+    .ai-bad  pre { background: #fff1f2 !important; border-color: #fecaca !important; }
+    .ai-good pre { background: #f0fdf4 !important; border-color: #bbf7d0 !important; }
+
+    /* Step timeline */
+    .step-line { position: relative; padding-left: 56px; }
+    .step-line::before { content: ''; position: absolute; left: 20px; top: 42px; bottom: -24px; width: 2px; background: linear-gradient(180deg, var(--line), #eef2f7); }
+    .step-line:last-child::before { display: none; }
+    .step-num { position: absolute; left: 0; top: 2px; width: 40px; height: 40px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 15px; box-shadow: 0 4px 10px -2px rgba(37,99,235,0.35); }
+
+    /* Misc */
+    .section-label { font-size: 11px; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; color: var(--brand); }
+    .highlight-flash { animation: flash 0.5s ease-out; }
+    @keyframes flash { 0% { outline: 2px solid var(--brand); } 100% { outline: 2px solid transparent; } }
+    .mermaid svg { max-width: 100%; }
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 4px; }
+    ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+
+    /* Sticky nav */
+    .sticky-nav { position: sticky; top: 0; z-index: 50; background: rgba(255,255,255,0.8); backdrop-filter: saturate(180%) blur(12px); -webkit-backdrop-filter: saturate(180%) blur(12px); border-bottom: 1px solid var(--line); }
+
+    /* Subtle hero gradient */
+    .hero-bg { background:
+        radial-gradient(60% 60% at 50% 0%, rgba(37,99,235,0.06) 0%, rgba(37,99,235,0) 70%),
+        linear-gradient(180deg, #ffffff 0%, #fbfcff 100%); }
+  </style>
+
+  <script>
+    tailwind.config = { theme: { extend: {} } }
+  </script>
+</head>
+
+<body class="text-slate-900 min-h-screen" style="background: var(--bg);">
+
+  <!-- ─── STICKY NAV ──────────────────────────────────────────────────────────── -->
+  <nav class="sticky-nav px-6 py-3.5">
+    <div class="max-w-7xl mx-auto flex items-center justify-between">
+      <div class="flex items-center gap-2.5">
+        <div class="w-8 h-8 rounded-lg flex items-center justify-center shadow-sm" style="background: linear-gradient(135deg, #3b82f6, #1d4ed8);">
+          <span class="text-white text-[11px] font-extrabold tracking-tight">SD</span>
+        </div>
+        <span class="font-semibold text-slate-800 text-sm tracking-tight">Spec-Driven Dev <span class="text-slate-300 font-normal mx-0.5">·</span> <span class="text-slate-400 font-medium">Mindbowser POC</span></span>
+      </div>
+      <div class="hidden md:flex items-center gap-7 text-[13px] font-medium text-slate-500">
+        <a href="#problem" class="nav-link">Problem</a>
+        <a href="#architecture" class="nav-link">Architecture</a>
+        <a href="#explorer" class="nav-link">Spec Explorer</a>
+        <a href="#ai-context" class="nav-link">AI Context Win</a>
+        <a href="#vs-postman" class="nav-link">vs Postman MCP</a>
+        <a href="#demo-steps" class="nav-link">Live Demo</a>
+      </div>
+    </div>
+  </nav>
+
+  <!-- ─── HERO ───────────────────────────────────────────────────────────────── -->
+  <section class="hero-bg border-b border-slate-100 px-6 pt-24 pb-20">
+    <div class="max-w-4xl mx-auto text-center">
+      <div class="badge badge-blue mb-7">
+        <span class="w-1.5 h-1.5 rounded-full bg-blue-500 inline-block"></span>
+        Internal Demo · Spec-Driven Development POC
+      </div>
+      <h1 class="text-[2.75rem] sm:text-6xl font-extrabold text-slate-900 mb-6 leading-[1.05]">
+        Spec-First APIs<span class="text-slate-300">.</span><br/>
+        <span style="background: linear-gradient(120deg, #2563eb, #4f46e5 60%, #7c3aed); -webkit-background-clip: text; background-clip: text; color: transparent;">Give your AI the context it needs.</span>
+      </h1>
+      <p class="text-slate-500 text-lg sm:text-[1.15rem] max-w-2xl mx-auto leading-relaxed">
+        Every time a developer asks an AI to write an API integration, they first paste the interface, describe the payload, explain the response, and clarify optional fields — <span class="text-slate-700 font-medium">every single time</span>. OpenAPI specs eliminate that overhead permanently.
+      </p>
+      <div class="flex gap-3 justify-center mt-9 flex-wrap">
+        <a href="#problem" class="text-white px-6 py-3 rounded-xl font-semibold text-sm transition-all shadow-sm hover:shadow-md hover:-translate-y-0.5" style="background: linear-gradient(135deg, #2563eb, #1d4ed8);">See the Problem →</a>
+        <a href="#explorer" class="bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 px-6 py-3 rounded-xl font-semibold text-sm transition-all hover:-translate-y-0.5 hover:border-slate-300">Open Spec Explorer</a>
+        <a href="#ai-context" class="bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 px-6 py-3 rounded-xl font-semibold text-sm transition-all hover:-translate-y-0.5 hover:border-slate-300">AI Context Win</a>
+      </div>
+
+      <!-- Port indicators -->
+      <div class="flex items-center justify-center gap-2.5 mt-12 flex-wrap">
+        <div class="flex items-center gap-2 text-xs text-slate-500 bg-white border border-slate-200 rounded-full pl-3 pr-4 py-1.5 shadow-sm">
+          <span class="w-2 h-2 rounded-full bg-green-400 inline-block ring-2 ring-green-100"></span>
+          auth-service <span class="mono text-slate-400 font-medium">:3001</span>
+        </div>
+        <div class="flex items-center gap-2 text-xs text-slate-500 bg-white border border-slate-200 rounded-full pl-3 pr-4 py-1.5 shadow-sm">
+          <span class="w-2 h-2 rounded-full bg-blue-400 inline-block ring-2 ring-blue-100"></span>
+          items-service <span class="mono text-slate-400 font-medium">:3002</span>
+        </div>
+        <div class="flex items-center gap-2 text-xs text-slate-500 bg-white border border-slate-200 rounded-full pl-3 pr-4 py-1.5 shadow-sm">
+          <span class="w-2 h-2 rounded-full bg-purple-400 inline-block ring-2 ring-purple-100"></span>
+          frontend <span class="mono text-slate-400 font-medium">:4200</span>
+        </div>
+        <div class="flex items-center gap-2 text-xs text-slate-500 bg-white border border-slate-200 rounded-full pl-3 pr-4 py-1.5 shadow-sm">
+          <span class="w-2 h-2 rounded-full bg-orange-400 inline-block ring-2 ring-orange-100"></span>
+          api-gateway <span class="mono text-slate-400 font-medium">:3000</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ─── THE PROBLEM ─────────────────────────────────────────────────────────── -->
+  <section id="problem" class="px-6 py-24">
+    <div class="max-w-5xl mx-auto">
+      <div class="text-center mb-14">
+        <div class="section-label mb-3">The Problem</div>
+        <h2 class="text-[2rem] sm:text-4xl font-bold text-slate-900 mb-4 leading-tight">Without a spec, every interaction<br class="hidden sm:block"/> costs a context tax</h2>
+        <p class="text-slate-500 max-w-md mx-auto text-[15px] leading-relaxed">Whether it's a human developer or an AI assistant — they're all starting from scratch every single time.</p>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-5">
+        <div class="card card-hover p-7">
+          <div class="w-12 h-12 rounded-2xl bg-red-50 ring-1 ring-red-100 flex items-center justify-center mb-5">
+            <span class="text-2xl">💬</span>
+          </div>
+          <h3 class="font-semibold text-slate-900 mb-2 text-[15px]">Manual context every time</h3>
+          <p class="text-slate-500 text-sm leading-relaxed">
+            "The endpoint is <code class="chip">/items</code>, returns objects with <code class="chip">id</code>, <code class="chip">title</code>… <code class="chip">completed</code> is boolean, <code class="chip">createdAt</code> is ISO string…"
+          </p>
+          <p class="text-red-500 text-xs mt-4 font-semibold">Same explanation, every prompt, every developer.</p>
+        </div>
+
+        <div class="card card-hover p-7">
+          <div class="w-12 h-12 rounded-2xl bg-orange-50 ring-1 ring-orange-100 flex items-center justify-center mb-5">
+            <span class="text-2xl">🔀</span>
+          </div>
+          <h3 class="font-semibold text-slate-900 mb-2 text-[15px]">Types drift from reality</h3>
+          <p class="text-slate-500 text-sm leading-relaxed">
+            Backend renames <code class="chip">title</code> to <code class="chip">itemTitle</code>. Frontend still compiles. AI still generates code with the old field name. Found in production.
+          </p>
+          <p class="text-orange-500 text-xs mt-4 font-semibold">No single source of truth = silent drift.</p>
+        </div>
+
+        <div class="card card-hover p-7">
+          <div class="w-12 h-12 rounded-2xl bg-purple-50 ring-1 ring-purple-100 flex items-center justify-center mb-5">
+            <span class="text-2xl">🤷</span>
+          </div>
+          <h3 class="font-semibold text-slate-900 mb-2 text-[15px]">AI guesses wrong</h3>
+          <p class="text-slate-500 text-sm leading-relaxed">
+            AI invents <code class="chip">isCompleted</code> instead of <code class="chip">completed</code>, misses required fields, uses <code class="chip">id: number</code> instead of string. You fix it instead of ship it.
+          </p>
+          <p class="text-purple-500 text-xs mt-4 font-semibold">Generic input → generic (broken) output.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ─── ARCHITECTURE ────────────────────────────────────────────────────────── -->
+  <section id="architecture" class="px-6 py-24 bg-white border-y border-slate-100">
+    <div class="max-w-6xl mx-auto">
+      <div class="text-center mb-14">
+        <div class="section-label mb-3">The Solution</div>
+        <h2 class="text-[2rem] sm:text-4xl font-bold text-slate-900 mb-4 leading-tight">Spec-Driven Microservices Architecture</h2>
+        <p class="text-slate-500 max-w-lg mx-auto text-[15px] leading-relaxed">Each service owns its contract. A thin aggregator wires everything. The frontend never writes an interface again.</p>
+      </div>
+
+      <div class="card p-8 mb-8">
+        <div class="mermaid text-center">
+%%{init: {'theme': 'base', 'themeVariables': {'primaryColor': '#eff6ff', 'primaryTextColor': '#1e3a8a', 'primaryBorderColor': '#93c5fd', 'lineColor': '#60a5fa', 'secondaryColor': '#f0fdf4', 'tertiaryColor': '#faf5ff'}}}%%
+flowchart LR
+    subgraph S1 [" Auth Service · :3001 "]
+        AS["apps/auth-service\nopenapi.yaml\n/auth/register · /auth/login\n/health"]
+    end
+    subgraph S2 [" Items Service · :3002 "]
+        IS["apps/items-service\nopenapi.yaml\n/items CRUD\n/health"]
+    end
+    subgraph G1 [" Generated Client Packages "]
+        AC["libs/auth-service-client\n@org/auth-service-client"]
+        IC["libs/items-service-client\n@org/items-service-client"]
+    end
+    subgraph AGG [" Aggregator · @org/openapi-client "]
+        OC["libs/openapi-client\nServiceLoader\nAuthenticationManager\nEnvironmentManager"]
+    end
+    FE["apps/frontend · :4200\nServiceLoader.authService.login()\nServiceLoader.itemsService.listItems()"]
+    AS -->|"nx run auth-service-client:generate"| AC
+    IS -->|"nx run items-service-client:generate"| IC
+    AC --> OC
+    IC --> OC
+    OC --> FE
+        </div>
+      </div>
+
+      <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
+        <div class="bg-blue-50/70 border border-blue-100 rounded-2xl p-5 transition-transform hover:-translate-y-0.5">
+          <div class="text-blue-700 font-semibold text-sm mb-1.5 tracking-tight"><span class="text-blue-400">01</span> · Write Spec</div>
+          <p class="text-blue-700/70 text-xs leading-relaxed">Service team defines the YAML. This is the contract. The source of truth.</p>
+        </div>
+        <div class="bg-indigo-50/70 border border-indigo-100 rounded-2xl p-5 transition-transform hover:-translate-y-0.5">
+          <div class="text-indigo-700 font-semibold text-sm mb-1.5 tracking-tight"><span class="text-indigo-400">02</span> · Generate</div>
+          <p class="text-indigo-700/70 text-xs leading-relaxed">One command generates all TypeScript types + API functions. No hand-writing.</p>
+        </div>
+        <div class="bg-violet-50/70 border border-violet-100 rounded-2xl p-5 transition-transform hover:-translate-y-0.5">
+          <div class="text-violet-700 font-semibold text-sm mb-1.5 tracking-tight"><span class="text-violet-400">03</span> · Import</div>
+          <p class="text-violet-700/70 text-xs leading-relaxed">Frontend imports from <code class="mono font-medium">@org/openapi-client</code>. Types flow automatically.</p>
+        </div>
+        <div class="bg-green-50/70 border border-green-100 rounded-2xl p-5 transition-transform hover:-translate-y-0.5">
+          <div class="text-green-700 font-semibold text-sm mb-1.5 tracking-tight"><span class="text-green-400">04</span> · Stay Safe</div>
+          <p class="text-green-700/70 text-xs leading-relaxed">Spec changes → regenerate → TypeScript flags every broken consumer instantly.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ─── SPEC EXPLORER ───────────────────────────────────────────────────────── -->
+  <section id="explorer" class="px-6 py-20">
+    <div class="max-w-screen-xl mx-auto">
+      <div class="text-center mb-12">
+        <div class="section-label mb-3">Interactive Explorer</div>
+        <h2 class="text-[2rem] sm:text-4xl font-bold text-slate-900 mb-4 leading-tight">Spec <span class="text-slate-300">→</span> Generated Types <span class="text-slate-300">→</span> Frontend Code</h2>
+        <p class="text-slate-500 text-[15px] leading-relaxed max-w-lg mx-auto">Click any endpoint to trace the complete path from YAML contract to production-ready consumer code.</p>
+      </div>
+
+      <!-- Service selector -->
+      <div class="flex gap-2 mb-5">
+        <button onclick="switchService('auth')" id="btn-auth"
+          class="px-5 py-2 rounded-full text-sm font-semibold border transition-all bg-blue-600 text-white border-blue-600">
+          Auth Service
+        </button>
+        <button onclick="switchService('items')" id="btn-items"
+          class="px-5 py-2 rounded-full text-sm font-semibold border transition-all bg-white text-gray-600 border-gray-200 hover:border-blue-300 hover:text-blue-600">
+          Items Service
+        </button>
+      </div>
+
+      <!-- Three-column layout -->
+      <div class="grid grid-cols-1 xl:grid-cols-3 gap-4">
+
+        <!-- Col 1: SPEC -->
+        <div class="card p-5">
+          <div class="flex items-center gap-2 mb-4">
+            <span class="badge badge-amber">YAML Spec</span>
+            <span class="text-xs text-gray-400">apps/*/openapi.yaml</span>
+          </div>
+          <div id="endpoint-list" class="flex flex-col gap-2 mb-4"></div>
+          <div class="section-label mb-2 text-xs">Spec definition</div>
+          <pre class="language-yaml"><code id="spec-code-inner"></code></pre>
+        </div>
+
+        <!-- Col 2: GENERATED -->
+        <div class="card p-5">
+          <div class="flex items-center gap-2 mb-3">
+            <span class="badge badge-purple">Auto-Generated</span>
+            <span class="text-xs text-gray-400">libs/*/src/generated/</span>
+          </div>
+          <div class="tab-bar">
+            <button onclick="switchTab('types')" id="tab-types" class="tab active">types.gen.ts</button>
+            <button onclick="switchTab('services')" id="tab-services" class="tab">services.gen.ts</button>
+          </div>
+          <pre class="language-typescript"><code id="gen-code-inner"></code></pre>
+          <div class="mt-3 bg-amber-50 border border-amber-100 rounded-lg px-3 py-2">
+            <p class="text-amber-700 text-xs font-medium">Never edit these files — always regenerate from the spec.</p>
+          </div>
+        </div>
+
+        <!-- Col 3: CONSUMER -->
+        <div class="card p-5">
+          <div class="flex items-center gap-2 mb-3">
+            <span class="badge badge-green">Frontend Consumer</span>
+            <span class="text-xs text-gray-400">apps/frontend/src/</span>
+          </div>
+          <div class="section-label mb-2 text-xs">How the frontend uses this endpoint</div>
+          <pre class="language-typescript"><code id="consumer-code-inner"></code></pre>
+          <div class="mt-3 bg-blue-50 border border-blue-100 rounded-lg px-3 py-2">
+            <p class="text-blue-700 text-xs font-semibold mb-1">What the AI sees for this endpoint:</p>
+            <p class="text-blue-600 text-xs" id="ai-hint"></p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ─── AI CONTEXT COMPARISON ──────────────────────────────────────────────── -->
+  <section id="ai-context" class="px-6 py-24 bg-white border-y border-slate-100">
+    <div class="max-w-6xl mx-auto">
+      <div class="text-center mb-12">
+        <div class="section-label mb-3">AI Context Win</div>
+        <h2 class="text-[2rem] sm:text-4xl font-bold text-slate-900 mb-5 leading-tight">Same prompt. Radically different results.</h2>
+        <div class="inline-flex items-center gap-2.5 bg-slate-50 border border-slate-200 rounded-full pl-5 pr-4 py-2.5 text-sm mt-1 shadow-sm">
+          <span class="text-slate-400 font-medium text-xs uppercase tracking-wider">Prompt</span>
+          <span class="text-slate-300">·</span>
+          <code class="mono text-blue-600 text-xs">"Write a function that fetches all items and filters completed ones"</code>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+        <!-- WITHOUT spec -->
+        <div>
+          <div class="flex items-center gap-2 mb-3">
+            <div class="w-5 h-5 rounded-full bg-red-500 flex items-center justify-center">
+              <span class="text-white text-xs font-bold">✕</span>
+            </div>
+            <span class="font-semibold text-gray-900">Without OpenAPI Spec</span>
+          </div>
+          <div class="ai-bad">
+            <p class="text-red-600 text-xs font-medium mb-3">AI invents types, guesses field names, produces broken code:</p>
+            <pre class="language-typescript" style="max-height:300px;"><code>// AI has to guess everything
+interface TodoItem {
+  id: number;           // ❌ wrong — should be string
+  title: string;
+  isCompleted: boolean; // ❌ wrong — spec says 'completed'
+  date?: string;        // ❌ wrong — spec says 'createdAt'
+  // 'userId' and 'description' missing entirely
+}
+
+async function fetchCompletedItems() {
+  const res = await fetch('/api/todos'); // ❌ wrong URL
+  const data: TodoItem[] = await res.json();
+  // No error handling — error type unknown
+  return data.filter(item => item.isCompleted);
+  // No Bearer auth header — left as TODO
+}</code></pre>
+            <div class="flex flex-wrap gap-2 mt-3">
+              <span class="badge badge-red">Wrong field: isCompleted</span>
+              <span class="badge badge-red">id is number not string</span>
+              <span class="badge badge-red">Missing auth headers</span>
+              <span class="badge badge-red">Wrong URL</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- WITH spec -->
+        <div>
+          <div class="flex items-center gap-2 mb-3">
+            <div class="w-5 h-5 rounded-full bg-green-500 flex items-center justify-center">
+              <span class="text-white text-xs font-bold">✓</span>
+            </div>
+            <span class="font-semibold text-gray-900">With OpenAPI Spec + Generated Client</span>
+          </div>
+          <div class="ai-good">
+            <p class="text-green-700 text-xs font-medium mb-3">AI reads the package — every type exact, auth wired, correct by construction:</p>
+            <pre class="language-typescript" style="max-height:300px;"><code>import { ServiceLoader } from '@org/openapi-client';
+import type { ItemsServiceTypes } from '@org/openapi-client';
+
+// AI knows the exact return type from the spec
+async function fetchCompletedItems(): Promise&lt;ItemsServiceTypes.Item[]&gt; {
+  const items = await ServiceLoader.itemsService;
+
+  // listItems() is spec-generated: URL, auth all handled
+  const result = await items.listItems();
+
+  if (result.error) {
+    // ErrorResponse.message — typed from spec
+    throw new Error(result.error.message);
+  }
+
+  // Item.completed is boolean — correct field from spec
+  return result.data!.filter(item => item.completed);
+}</code></pre>
+            <div class="flex flex-wrap gap-2 mt-3">
+              <span class="badge badge-green">Exact types from spec</span>
+              <span class="badge badge-green">Auth handled automatically</span>
+              <span class="badge badge-green">Correct field: completed</span>
+              <span class="badge badge-green">Error type known</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="mt-10 p-7 text-center max-w-3xl mx-auto rounded-2xl border border-blue-100" style="background: linear-gradient(135deg, #eff6ff, #f5f3ff);">
+        <p class="text-slate-700 text-[15px] leading-relaxed">
+          The spec-generated package is <strong class="text-slate-900">machine-readable context</strong>. When you tell the AI to use <code class="chip">@org/openapi-client</code>, it reads the TypeScript types and generates code that is <strong class="text-slate-900">correct by construction</strong> — not by luck. The type token <code class="chip">ItemsServiceTypes.Item</code> carries every field, every constraint, every error shape.
+        </p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ─── POSTMAN MCP vs OPENAPI SPEC ───────────────────────────────────────────── -->
+  <section id="vs-postman" class="px-6 py-24">
+    <div class="max-w-6xl mx-auto">
+      <div class="text-center mb-12">
+        <div class="section-label mb-3">Common Question</div>
+        <h2 class="text-[2rem] sm:text-4xl font-bold text-slate-900 mb-5 leading-tight">
+          "Can't we just use <span class="text-orange-500">Postman MCP</span>?"
+        </h2>
+        <p class="text-slate-500 text-[15px] max-w-2xl mx-auto leading-relaxed">
+          Short answer: <strong class="text-slate-700">Postman gives examples. Specs give definitions.</strong> They solve different problems and work best together — but only the spec enforces correctness at build time.
+        </p>
+      </div>
+
+      <!-- Two-column comparison -->
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-10">
+        <!-- POSTMAN MCP -->
+        <div class="card p-7">
+          <div class="flex items-center gap-3 mb-5">
+            <div class="w-10 h-10 rounded-xl bg-orange-50 border border-orange-100 flex items-center justify-center">
+              <span class="text-lg">📬</span>
+            </div>
+            <div>
+              <div class="font-bold text-slate-900">Postman MCP</div>
+              <div class="text-xs text-slate-500">AI reads your Postman collection</div>
+            </div>
+          </div>
+
+          <div class="text-xs font-semibold text-slate-500 uppercase tracking-wider mb-2">What the AI sees</div>
+          <div class="bg-orange-50/50 border border-orange-100 rounded-lg p-3 mb-4">
+            <code class="mono text-xs text-slate-700">"Here is one example response I captured earlier — fields were id, title, completed."</code>
+          </div>
+
+          <div class="text-xs font-semibold text-slate-500 uppercase tracking-wider mb-2">What can still go wrong</div>
+          <ul class="space-y-2 text-sm text-slate-600">
+            <li class="flex gap-2"><span class="text-orange-500 font-bold">·</span> AI guesses <code class="chip">id: number</code> from a stringified number in the example</li>
+            <li class="flex gap-2"><span class="text-orange-500 font-bold">·</span> No way to know which fields are required vs optional</li>
+            <li class="flex gap-2"><span class="text-orange-500 font-bold">·</span> No type for error responses — just whatever was captured</li>
+            <li class="flex gap-2"><span class="text-orange-500 font-bold">·</span> Collection drifts from reality — nobody updates it after a backend change</li>
+            <li class="flex gap-2"><span class="text-orange-500 font-bold">·</span> Lives in Postman cloud, not in your git commit</li>
+            <li class="flex gap-2"><span class="text-orange-500 font-bold">·</span> Requires Postman MCP server running for AI to use it</li>
+          </ul>
+
+          <div class="mt-5 pt-4 border-t border-slate-100 text-xs text-slate-500">
+            <strong class="text-slate-700">Best for:</strong> exploration, testing, hitting live endpoints, sharing example payloads.
+          </div>
+        </div>
+
+        <!-- OPENAPI SPEC -->
+        <div class="card p-7 border-blue-200" style="background: linear-gradient(180deg, #ffffff, #f8faff);">
+          <div class="flex items-center gap-3 mb-5">
+            <div class="w-10 h-10 rounded-xl bg-blue-50 border border-blue-100 flex items-center justify-center">
+              <span class="text-lg">📐</span>
+            </div>
+            <div>
+              <div class="font-bold text-slate-900">OpenAPI Spec in Code</div>
+              <div class="text-xs text-slate-500">AI reads generated TypeScript types</div>
+            </div>
+          </div>
+
+          <div class="text-xs font-semibold text-slate-500 uppercase tracking-wider mb-2">What the AI sees</div>
+          <div class="bg-blue-50/50 border border-blue-100 rounded-lg p-3 mb-4">
+            <code class="mono text-xs text-slate-700">"Item MUST have id (string), title (string, minLength 1), completed (boolean), createdAt (ISO datetime). Error response is ErrorResponse { message: string }."</code>
+          </div>
+
+          <div class="text-xs font-semibold text-slate-500 uppercase tracking-wider mb-2">What this guarantees</div>
+          <ul class="space-y-2 text-sm text-slate-600">
+            <li class="flex gap-2"><span class="text-green-600 font-bold">✓</span> Exact types — wrong field name fails to compile</li>
+            <li class="flex gap-2"><span class="text-green-600 font-bold">✓</span> Required vs optional fields are part of the type</li>
+            <li class="flex gap-2"><span class="text-green-600 font-bold">✓</span> Every error shape (401, 404, etc.) is typed</li>
+            <li class="flex gap-2"><span class="text-green-600 font-bold">✓</span> Spec lives next to the service, versioned in git</li>
+            <li class="flex gap-2"><span class="text-green-600 font-bold">✓</span> Backend change → regenerate → TypeScript flags every broken consumer</li>
+            <li class="flex gap-2"><span class="text-green-600 font-bold">✓</span> No extra tooling — just <code class="chip">import type</code></li>
+          </ul>
+
+          <div class="mt-5 pt-4 border-t border-slate-100 text-xs text-slate-500">
+            <strong class="text-slate-700">Best for:</strong> writing production code, AI-assisted integration, preventing drift.
+          </div>
+        </div>
+      </div>
+
+      <!-- Comparison table -->
+      <div class="card p-0 overflow-hidden mb-10">
+        <div class="overflow-x-auto">
+          <table class="w-full text-sm">
+            <thead>
+              <tr class="bg-slate-50 border-b border-slate-200">
+                <th class="text-left px-5 py-3 font-semibold text-slate-700 text-xs uppercase tracking-wider">Dimension</th>
+                <th class="text-left px-5 py-3 font-semibold text-orange-600 text-xs uppercase tracking-wider">Postman MCP</th>
+                <th class="text-left px-5 py-3 font-semibold text-blue-600 text-xs uppercase tracking-wider">OpenAPI Spec</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-slate-100">
+              <tr>
+                <td class="px-5 py-3 font-medium text-slate-700">What it provides</td>
+                <td class="px-5 py-3 text-slate-600">Example requests &amp; responses</td>
+                <td class="px-5 py-3 text-slate-700"><strong>Typed contract</strong> — every field, type, constraint</td>
+              </tr>
+              <tr>
+                <td class="px-5 py-3 font-medium text-slate-700">Enforced by</td>
+                <td class="px-5 py-3 text-slate-600">Nobody — it's documentation</td>
+                <td class="px-5 py-3 text-slate-700"><strong>TypeScript compiler</strong> — build fails on mismatch</td>
+              </tr>
+              <tr>
+                <td class="px-5 py-3 font-medium text-slate-700">When errors are caught</td>
+                <td class="px-5 py-3 text-slate-600">Silently, at runtime</td>
+                <td class="px-5 py-3 text-slate-700"><strong>At compile time</strong>, before PR merge</td>
+              </tr>
+              <tr>
+                <td class="px-5 py-3 font-medium text-slate-700">Source of truth lives in</td>
+                <td class="px-5 py-3 text-slate-600">Postman cloud</td>
+                <td class="px-5 py-3 text-slate-700"><strong>Your git repo</strong>, next to the service</td>
+              </tr>
+              <tr>
+                <td class="px-5 py-3 font-medium text-slate-700">After backend change</td>
+                <td class="px-5 py-3 text-slate-600">Manual update of collection</td>
+                <td class="px-5 py-3 text-slate-700"><strong>Regenerate</strong> → all consumers flagged automatically</td>
+              </tr>
+              <tr>
+                <td class="px-5 py-3 font-medium text-slate-700">AI needs</td>
+                <td class="px-5 py-3 text-slate-600">Postman MCP server + auth</td>
+                <td class="px-5 py-3 text-slate-700"><strong>Just the package</strong> — types live in node_modules</td>
+              </tr>
+              <tr>
+                <td class="px-5 py-3 font-medium text-slate-700">Optional fields</td>
+                <td class="px-5 py-3 text-slate-600">Unknown — example may not include them</td>
+                <td class="px-5 py-3 text-slate-700"><strong>Explicit</strong> in the type (<code class="chip">title?:</code>)</td>
+              </tr>
+              <tr>
+                <td class="px-5 py-3 font-medium text-slate-700">Error response shape</td>
+                <td class="px-5 py-3 text-slate-600">Whatever was captured</td>
+                <td class="px-5 py-3 text-slate-700"><strong>Typed per status code</strong> (401, 404 → ErrorResponse)</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- The killer argument -->
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+        <div class="ai-bad">
+          <div class="flex items-center gap-2 mb-3">
+            <span class="badge badge-amber">Same prompt to AI with Postman MCP only</span>
+          </div>
+          <p class="text-slate-600 text-xs mb-3"><em>"Write a function that creates a new item"</em></p>
+          <pre class="language-typescript" style="max-height:260px;"><code>// AI saw one example: { title: "Buy milk", description: "..." }
+async function createItem(data: any) {
+  const res = await fetch('/items', {
+    method: 'POST',
+    body: JSON.stringify(data),
+  });
+  return res.json();
+  //  ❌ No idea that 'title' is required
+  //  ❌ No idea that 'completed' defaults server-side
+  //  ❌ No type for the returned Item
+  //  ❌ No 400/401 error handling — example didn't show it
+}</code></pre>
+        </div>
+
+        <div class="ai-good">
+          <div class="flex items-center gap-2 mb-3">
+            <span class="badge badge-green">Same prompt with OpenAPI spec package</span>
+          </div>
+          <p class="text-slate-600 text-xs mb-3"><em>"Write a function that creates a new item using @org/openapi-client"</em></p>
+          <pre class="language-typescript" style="max-height:260px;"><code>import { ServiceLoader } from '@org/openapi-client';
+import type { ItemsServiceTypes } from '@org/openapi-client';
+
+async function createItem(
+  title: string, description: string,
+): Promise&lt;ItemsServiceTypes.Item&gt; {
+  const items = await ServiceLoader.itemsService;
+  const result = await items.createItem({
+    body: { title, description }, // ✓ shape enforced
+  });
+  if (result.error) {
+    throw new Error(result.error.message); // ✓ typed
+  }
+  return result.data!; // ✓ ItemsServiceTypes.Item
+}</code></pre>
+        </div>
+      </div>
+
+      <!-- Closing line -->
+      <div class="mt-10 p-7 text-center max-w-3xl mx-auto rounded-2xl border border-blue-100" style="background: linear-gradient(135deg, #eff6ff, #f5f3ff);">
+        <p class="text-slate-700 text-[15px] leading-relaxed mb-3">
+          <strong class="text-slate-900">Use both — they're complementary.</strong>
+        </p>
+        <p class="text-slate-600 text-sm leading-relaxed">
+          OpenAPI spec is the <strong>contract that enforces correctness in production code</strong>. Postman MCP is great for <strong>exploration and live testing</strong>. The killer move: have Postman collections <strong>auto-generated from the spec</strong> — never the other way around.
+        </p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ─── DEMO STEPS ───────────────────────────────────────────────────────────── -->
+  <section id="demo-steps" class="px-6 py-24">
+    <div class="max-w-3xl mx-auto">
+      <div class="text-center mb-14">
+        <div class="section-label mb-3">Live Demo</div>
+        <h2 class="text-[2rem] sm:text-4xl font-bold text-slate-900 mb-4 leading-tight">20-Minute Walkthrough</h2>
+        <p class="text-slate-500 text-[15px]">Terminal and editor only. No slides.</p>
+      </div>
+
+      <!-- Start services box -->
+      <div class="card p-5 mb-8 bg-gray-900 border-gray-800">
+        <div class="section-label text-gray-500 mb-4">Before you begin — start all services (3 terminals)</div>
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+          <div class="bg-gray-800 rounded-lg p-3">
+            <div class="text-gray-500 text-xs mono mb-1"># Terminal 1</div>
+            <div class="text-green-400 text-xs mono">npm exec nx -- serve auth-service</div>
+            <div class="text-gray-500 text-xs mt-1">→ localhost:3001</div>
+          </div>
+          <div class="bg-gray-800 rounded-lg p-3">
+            <div class="text-gray-500 text-xs mono mb-1"># Terminal 2</div>
+            <div class="text-blue-400 text-xs mono">npm exec nx -- serve items-service</div>
+            <div class="text-gray-500 text-xs mt-1">→ localhost:3002</div>
+          </div>
+          <div class="bg-gray-800 rounded-lg p-3">
+            <div class="text-gray-500 text-xs mono mb-1"># Terminal 3</div>
+            <div class="text-purple-400 text-xs mono">npm exec nx -- serve frontend</div>
+            <div class="text-gray-500 text-xs mt-1">→ localhost:4200</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Steps -->
+      <div class="space-y-6">
+
+        <div class="step-line">
+          <div class="step-num bg-blue-600 text-white">1</div>
+          <div class="card p-5">
+            <div class="flex items-center justify-between mb-2">
+              <h3 class="font-semibold text-gray-900">Open the service spec</h3>
+              <span class="badge badge-blue">~2 min</span>
+            </div>
+            <p class="text-gray-500 text-sm mb-3">Show <code class="mono text-blue-600 text-xs">apps/items-service/openapi.yaml</code>. The spec lives WITH the service — the team that owns the endpoints owns this file.</p>
+            <div class="terminal">
+              <span class="comment"># open in editor</span><br/>
+              <span class="cmd">open apps/items-service/openapi.yaml</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="step-line">
+          <div class="step-num bg-blue-600 text-white">2</div>
+          <div class="card p-5">
+            <div class="flex items-center justify-between mb-2">
+              <h3 class="font-semibold text-gray-900">Generate the client — one command</h3>
+              <span class="badge badge-blue">~30 sec</span>
+            </div>
+            <p class="text-gray-500 text-sm mb-3">Every TypeScript interface, every service function — generated from the YAML. Show the output in <code class="mono text-blue-600 text-xs">libs/items-service-client/src/generated/</code>.</p>
+            <div class="terminal">
+              <span class="cmd">npm exec nx -- run-many --target=generate</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="step-line">
+          <div class="step-num bg-blue-600 text-white">3</div>
+          <div class="card p-5">
+            <div class="flex items-center justify-between mb-2">
+              <h3 class="font-semibold text-gray-900">Walk through the architecture</h3>
+              <span class="badge badge-blue">~2 min</span>
+            </div>
+            <p class="text-gray-500 text-sm mb-3">Use this page's diagram. Open <code class="mono text-blue-600 text-xs">libs/openapi-client/src/ServiceLoader.ts</code> — just dynamic imports, exactly like the real <code class="mono text-xs">bi-openapi-client</code>.</p>
+            <div class="terminal">
+              <span class="cmd">open libs/openapi-client/src/ServiceLoader.ts</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="step-line">
+          <div class="step-num bg-blue-600 text-white">4</div>
+          <div class="card p-5">
+            <div class="flex items-center justify-between mb-2">
+              <h3 class="font-semibold text-gray-900">AI in action</h3>
+              <span class="badge badge-blue">~2 min</span>
+            </div>
+            <p class="text-gray-500 text-sm">Open Cursor. Ask: <em class="text-blue-600 not-italic font-medium">"Add a service function to search items by title using @org/openapi-client"</em>. The AI uses <code class="mono text-blue-600 text-xs">ItemsServiceTypes.Item</code>, correct field names, correct error handling — automatically, because the package has the context.</p>
+          </div>
+        </div>
+
+        <div class="step-line">
+          <div class="step-num bg-amber-500 text-white">5</div>
+          <div class="card p-5 border-amber-200 bg-amber-50">
+            <div class="flex items-center justify-between mb-2">
+              <h3 class="font-semibold text-gray-900">Break the spec → break the build</h3>
+              <span class="badge badge-amber">~1 min</span>
+            </div>
+            <p class="text-gray-600 text-sm mb-3">In <code class="mono text-blue-600 text-xs">apps/items-service/openapi.yaml</code>, rename <code class="mono text-amber-700 text-xs">title</code> → <code class="mono text-amber-700 text-xs">itemTitle</code>. Regenerate. TypeScript flags every consumer instantly — before it hits production.</p>
+            <div class="terminal">
+              <span class="comment"># 1. Edit the spec (rename title → itemTitle)</span><br/>
+              <span class="cmd">npm exec nx -- run items-service-client:generate</span><br/>
+              <span class="comment"># TypeScript errors light up in ItemList.tsx + itemService.ts</span><br/><br/>
+              <span class="comment"># Revert when done:</span><br/>
+              <span class="warn">git checkout apps/items-service/openapi.yaml</span><br/>
+              <span class="cmd">npm exec nx -- run items-service-client:generate</span>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </section>
+
+  <!-- ─── FOOTER ───────────────────────────────────────────────────────────────── -->
+  <footer class="bg-white border-t border-slate-100 px-6 py-12 text-center">
+    <div class="flex items-center justify-center gap-2.5 mb-3">
+      <div class="w-7 h-7 rounded-lg flex items-center justify-center" style="background: linear-gradient(135deg, #3b82f6, #1d4ed8);">
+        <span class="text-white text-[10px] font-extrabold">SD</span>
+      </div>
+      <span class="font-semibold text-slate-700 text-sm tracking-tight">Spec-Driven Development POC</span>
+    </div>
+    <p class="text-slate-400 text-[13px] leading-relaxed">
+      Mindbowser · Open <code class="chip">demo/SCRIPT.md</code> for the full talking-points cheat sheet
+    </p>
+  </footer>
+
+
+  <!-- ─── DATA + LOGIC ──────────────────────────────────────────────────────────── -->
+  <script>
+    const data = {
+      auth: {
+        endpoints: [
+          { id: 'register', label: 'POST /auth/register', method: 'POST' },
+          { id: 'login',    label: 'POST /auth/login',    method: 'POST' },
+        ],
+        specs: {
+          register: `  /auth/register:
+    post:
+      operationId: register
+      summary: Register a new user
+      tags: [Auth]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RegisterRequest'
+      responses:
+        '201':
+          description: User registered successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthResponse'
+        '409':
+          description: Email already in use
+
+# Schema:
+# RegisterRequest: { email, password, name }
+# AuthResponse:    { token: string, user: User }
+# User:            { id, email, name }`,
+          login: `  /auth/login:
+    post:
+      operationId: login
+      summary: Login and receive a JWT token
+      tags: [Auth]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LoginRequest'
+      responses:
+        '200':
+          description: Login successful
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthResponse'
+        '401':
+          description: Invalid credentials
+
+# Schema:
+# LoginRequest:  { email, password }
+# AuthResponse:  { token: string, user: User }`,
+        },
+        types: {
+          register: `// Auto-generated from apps/auth-service/openapi.yaml
+// libs/auth-service-client/src/generated/types.gen.ts
+
+export type RegisterRequest = {
+  email: string;
+  password: string;
+  name: string;
+};
+
+export type AuthResponse = {
+  /** JWT access token */
+  token: string;
+  user: User;
+};
+
+export type User = {
+  id: string;
+  email: string;
+  name: string;
+};
+
+export type ErrorResponse = {
+  message: string;
+};
+
+// Per-operation types — request shape enforced by TypeScript:
+export type RegisterData   = { body: RegisterRequest };
+export type RegisterResponse = AuthResponse;
+export type RegisterError    = ErrorResponse;`,
+          login: `// Auto-generated from apps/auth-service/openapi.yaml
+// libs/auth-service-client/src/generated/types.gen.ts
+
+export type LoginRequest = {
+  email: string;
+  password: string;
+};
+
+export type AuthResponse = {
+  /** JWT access token */
+  token: string;
+  user: User;
+};
+
+export type User = {
+  id: string;
+  email: string;
+  name: string;
+};
+
+export type ErrorResponse = { message: string };
+
+// Per-operation types:
+export type LoginData     = { body: LoginRequest };
+export type LoginResponse = AuthResponse;
+export type LoginError    = ErrorResponse;`,
+        },
+        services: {
+          register: `// Auto-generated — never edit by hand
+// libs/auth-service-client/src/generated/services.gen.ts
+
+import { createClient, createConfig, type Options }
+  from '@hey-api/client-fetch';
+import type { RegisterData, RegisterError, RegisterResponse }
+  from './types.gen';
+
+export const client = createClient(createConfig());
+
+/** Register a new user */
+export const register = <ThrowOnError extends boolean = false>(
+  options: Options<RegisterData, ThrowOnError>,
+) => {
+  return (options?.client ?? client).post<
+    RegisterResponse, RegisterError, ThrowOnError
+  >({
+    ...options,
+    url: '/auth/register',
+  });
+};`,
+          login: `// Auto-generated — never edit by hand
+// libs/auth-service-client/src/generated/services.gen.ts
+
+import { createClient, createConfig, type Options }
+  from '@hey-api/client-fetch';
+import type { LoginData, LoginError, LoginResponse }
+  from './types.gen';
+
+export const client = createClient(createConfig());
+
+/** Login and receive a JWT token */
+export const login = <ThrowOnError extends boolean = false>(
+  options: Options<LoginData, ThrowOnError>,
+) => {
+  return (options?.client ?? client).post<
+    LoginResponse, LoginError, ThrowOnError
+  >({
+    ...options,
+    url: '/auth/login',
+  });
+};`,
+        },
+        consumers: {
+          register: `// apps/frontend/src/services/authService.ts
+import { AuthenticationManager } from '@org/openapi-client';
+import type { AuthServiceTypes } from '@org/openapi-client';
+
+export async function registerUser(
+  name: string, email: string, password: string,
+): Promise<AuthServiceTypes.User> {
+  // AuthenticationManager handles ServiceLoader + token storage
+  return AuthenticationManager.register(name, email, password);
+}
+
+// ─── Inside AuthenticationManager (libs/openapi-client) ──────
+async register(name, email, password): Promise<AuthServiceTypes.User> {
+  const auth = await ServiceLoader.authService;
+  const result = await auth.register({ body: { name, email, password } });
+  if (result.error) throw new Error(result.error.message);
+  localStorage.setItem('poc_auth_token', result.data!.token);
+  return result.data!.user; // AuthServiceTypes.User — from spec
+}`,
+          login: `// apps/frontend/src/services/authService.ts
+import { AuthenticationManager } from '@org/openapi-client';
+import type { AuthServiceTypes } from '@org/openapi-client';
+
+export async function loginUser(
+  email: string, password: string,
+): Promise<AuthServiceTypes.User> {
+  return AuthenticationManager.login(email, password);
+}
+
+// ─── Inside AuthenticationManager (libs/openapi-client) ──────
+async login(email, password): Promise<AuthServiceTypes.User> {
+  const auth = await ServiceLoader.authService;
+  const result = await auth.login({ body: { email, password } });
+  if (result.error) throw new Error(result.error.message);
+  localStorage.setItem('poc_auth_token', result.data!.token);
+  return result.data!.user; // AuthServiceTypes.User — from spec
+}`,
+        },
+        aiHints: {
+          register: 'RegisterRequest: { email (string, email format), password (string, minLength 6), name (string) }. Returns AuthResponse { token: string, user: User }. 409 = email in use → ErrorResponse { message: string }.',
+          login: 'LoginRequest: { email (string), password (string) }. Returns AuthResponse { token: string, user: User }. 401 = invalid credentials → ErrorResponse.',
+        },
+      },
+
+      items: {
+        endpoints: [
+          { id: 'listItems',  label: 'GET /items',         method: 'GET'    },
+          { id: 'createItem', label: 'POST /items',        method: 'POST'   },
+          { id: 'updateItem', label: 'PUT /items/{id}',    method: 'PUT'    },
+          { id: 'deleteItem', label: 'DELETE /items/{id}', method: 'DELETE' },
+        ],
+        specs: {
+          listItems: `  /items:
+    get:
+      operationId: listItems
+      summary: List all items for the authenticated user
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: List of items
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Item'
+        '401':
+          description: Unauthorized
+
+# Schema:
+# Item: {
+#   id: string, title: string, description: string,
+#   completed: boolean, createdAt: string (date-time),
+#   userId: string
+# }`,
+          createItem: `  /items:
+    post:
+      operationId: createItem
+      summary: Create a new item
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateItemRequest'
+      responses:
+        '201':
+          description: Item created
+        '400':
+          description: Validation error
+
+# Schema:
+# CreateItemRequest: {
+#   title: string (minLength 1),
+#   description: string
+# }`,
+          updateItem: `  /items/{id}:
+    put:
+      operationId: updateItem
+      summary: Update an item
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateItemRequest'
+      responses:
+        '200':
+          description: Updated item
+
+# Schema:
+# UpdateItemRequest — all fields optional (partial update):
+#   title?: string (minLength 1)
+#   description?: string
+#   completed?: boolean`,
+          deleteItem: `  /items/{id}:
+    delete:
+      operationId: deleteItem
+      summary: Delete an item
+      security:
+        - bearerAuth: []
+      responses:
+        '204':
+          description: Item deleted
+        '404':
+          description: Item not found
+
+# Path param: id (string, required)
+# No request body.
+# 204 No Content on success.`,
+        },
+        types: {
+          listItems: `// Auto-generated from apps/items-service/openapi.yaml
+// libs/items-service-client/src/generated/types.gen.ts
+
+export type Item = {
+  id: string;
+  title: string;
+  description: string;
+  completed: boolean;
+  createdAt: string;  // ISO 8601 date-time
+  userId: string;
+};
+
+export type ErrorResponse = { message: string };
+
+// Per-operation types:
+export type ListItemsResponse = Array<Item>;
+export type ListItemsError    = ErrorResponse;`,
+          createItem: `// Auto-generated from apps/items-service/openapi.yaml
+// libs/items-service-client/src/generated/types.gen.ts
+
+export type CreateItemRequest = {
+  title: string;       // minLength: 1 (enforced by spec)
+  description: string;
+};
+
+export type Item = {
+  id: string;
+  title: string;
+  description: string;
+  completed: boolean;
+  createdAt: string;
+  userId: string;
+};
+
+export type CreateItemData     = { body: CreateItemRequest };
+export type CreateItemResponse = Item;
+export type CreateItemError    = ErrorResponse;`,
+          updateItem: `// Auto-generated from apps/items-service/openapi.yaml
+// libs/items-service-client/src/generated/types.gen.ts
+
+export type UpdateItemRequest = {
+  title?: string;        // optional — partial update
+  description?: string;
+  completed?: boolean;
+};
+
+export type UpdateItemData = {
+  body: UpdateItemRequest;
+  path: { id: string }; // maps to /items/{id}
+};
+
+export type UpdateItemResponse = Item;
+export type UpdateItemError    = ErrorResponse;`,
+          deleteItem: `// Auto-generated from apps/items-service/openapi.yaml
+// libs/items-service-client/src/generated/types.gen.ts
+
+export type DeleteItemData = {
+  path: { id: string }; // maps to /items/{id}
+};
+
+export type DeleteItemResponse = void; // 204 No Content
+export type DeleteItemError    = ErrorResponse;`,
+        },
+        services: {
+          listItems: `// Auto-generated — never edit by hand
+// libs/items-service-client/src/generated/services.gen.ts
+
+/** List all items for the authenticated user */
+export const listItems = <ThrowOnError extends boolean = false>(
+  options?: Options<unknown, ThrowOnError>,
+) => {
+  return (options?.client ?? client).get<
+    ListItemsResponse, ListItemsError, ThrowOnError
+  >({
+    ...options,
+    url: '/items',
+  });
+};`,
+          createItem: `// Auto-generated — never edit by hand
+// libs/items-service-client/src/generated/services.gen.ts
+
+/** Create a new item */
+export const createItem = <ThrowOnError extends boolean = false>(
+  options: Options<CreateItemData, ThrowOnError>,
+) => {
+  return (options?.client ?? client).post<
+    CreateItemResponse, CreateItemError, ThrowOnError
+  >({
+    ...options,
+    url: '/items',
+  });
+};`,
+          updateItem: `// Auto-generated — never edit by hand
+// libs/items-service-client/src/generated/services.gen.ts
+
+/** Update an item */
+export const updateItem = <ThrowOnError extends boolean = false>(
+  options: Options<UpdateItemData, ThrowOnError>,
+) => {
+  return (options?.client ?? client).put<
+    UpdateItemResponse, UpdateItemError, ThrowOnError
+  >({
+    ...options,
+    url: '/items/{id}',
+  });
+};`,
+          deleteItem: `// Auto-generated — never edit by hand
+// libs/items-service-client/src/generated/services.gen.ts
+
+/** Delete an item */
+export const deleteItem = <ThrowOnError extends boolean = false>(
+  options: Options<DeleteItemData, ThrowOnError>,
+) => {
+  return (options?.client ?? client).delete<
+    DeleteItemResponse, DeleteItemError, ThrowOnError
+  >({
+    ...options,
+    url: '/items/{id}',
+  });
+};`,
+        },
+        consumers: {
+          listItems: `// apps/frontend/src/services/itemService.ts
+import { ServiceLoader } from '@org/openapi-client';
+import type { ItemsServiceTypes } from '@org/openapi-client';
+
+export async function fetchItems(): Promise<ItemsServiceTypes.Item[]> {
+  const items = await ServiceLoader.itemsService;
+  const result = await items.listItems(); // URL, auth — all from spec
+  if (result.error) throw new Error(result.error.message);
+  return result.data!; // ItemsServiceTypes.Item[]
+}
+
+// In a React component:
+const [items, setItems] = useState<ItemsServiceTypes.Item[]>([]);
+// item.title, item.completed, item.createdAt — all from spec`,
+          createItem: `// apps/frontend/src/services/itemService.ts
+import { ServiceLoader } from '@org/openapi-client';
+import type { ItemsServiceTypes } from '@org/openapi-client';
+
+export async function addItem(
+  title: string, description: string,
+): Promise<ItemsServiceTypes.Item> {
+  const items = await ServiceLoader.itemsService;
+
+  // TypeScript enforces body = CreateItemRequest:
+  // { title: string, description: string }
+  const result = await items.createItem({ body: { title, description } });
+
+  if (result.error) throw new Error(result.error.message);
+  return result.data!; // Item with server-assigned id + createdAt
+}`,
+          updateItem: `// apps/frontend/src/services/itemService.ts
+import { ServiceLoader } from '@org/openapi-client';
+import type { ItemsServiceTypes } from '@org/openapi-client';
+
+export async function editItem(
+  id: string, title: string, description: string, completed: boolean,
+): Promise<ItemsServiceTypes.Item> {
+  const items = await ServiceLoader.itemsService;
+
+  // UpdateItemRequest: all fields optional (spec says so)
+  // path.id → /items/{id} substituted automatically
+  const result = await items.updateItem({
+    path: { id },
+    body: { title, description, completed },
+  });
+
+  if (result.error) throw new Error(result.error.message);
+  return result.data!;
+}`,
+          deleteItem: `// apps/frontend/src/services/itemService.ts
+import { ServiceLoader } from '@org/openapi-client';
+import type { ItemsServiceTypes } from '@org/openapi-client';
+
+export async function removeItem(id: string): Promise<void> {
+  const items = await ServiceLoader.itemsService;
+
+  // DeleteItemData: { path: { id: string } }
+  // 204 No Content → DeleteItemResponse is void
+  const result = await items.deleteItem({ path: { id } });
+
+  if (result.error) throw new Error(result.error.message);
+}`,
+        },
+        aiHints: {
+          listItems: 'listItems() returns Item[] — Item has id (string), title (string), description (string), completed (boolean), createdAt (ISO date string), userId (string). No request body. Bearer auth handled automatically by EnvironmentManager.',
+          createItem: 'CreateItemRequest: title (string, minLength 1) and description (string) — both required. Returns full Item with server-assigned id and createdAt. 400 on validation error.',
+          updateItem: 'UpdateItemRequest — all fields optional (title?, description?, completed?). Path param id is required → /items/{id}. Returns updated Item or 404.',
+          deleteItem: 'path { id: string } required. Returns void (204 No Content). On error: ErrorResponse { message: string }.',
+        },
+      },
+    };
+
+    let currentService = 'auth';
+    let currentEndpoint = 'register';
+    let currentTab = 'types';
+
+    function renderEndpoints() {
+      const list = document.getElementById('endpoint-list');
+      const svc = data[currentService];
+      list.innerHTML = svc.endpoints.map(ep => {
+        const mc = { GET: 'method-GET', POST: 'method-POST', PUT: 'method-PUT', DELETE: 'method-DELETE' };
+        return `
+          <button onclick="selectEndpoint('${ep.id}')"
+            class="ep-btn ${ep.id === currentEndpoint ? 'active' : ''}">
+            <span class="method ${mc[ep.method] || ''}">${ep.method}</span>${ep.label.replace(/^(GET|POST|PUT|DELETE)\s/, '')}
+          </button>`;
+      }).join('');
+    }
+
+    function renderCode() {
+      const svc = data[currentService];
+      const ep = currentEndpoint;
+
+      const specEl = document.getElementById('spec-code-inner');
+      specEl.textContent = svc.specs[ep] || '';
+      Prism.highlightElement(specEl);
+
+      const genEl = document.getElementById('gen-code-inner');
+      genEl.textContent = currentTab === 'types' ? (svc.types[ep] || '') : (svc.services[ep] || '');
+      Prism.highlightElement(genEl);
+
+      const consEl = document.getElementById('consumer-code-inner');
+      consEl.textContent = svc.consumers[ep] || '';
+      Prism.highlightElement(consEl);
+
+      document.getElementById('ai-hint').textContent = svc.aiHints[ep] || '';
+    }
+
+    function switchService(svc) {
+      currentService = svc;
+      currentEndpoint = data[svc].endpoints[0].id;
+      document.getElementById('btn-auth').className  = 'px-5 py-2 rounded-full text-sm font-semibold border transition-all ' +
+        (svc === 'auth'  ? 'bg-blue-600 text-white border-blue-600' : 'bg-white text-gray-600 border-gray-200 hover:border-blue-300 hover:text-blue-600');
+      document.getElementById('btn-items').className = 'px-5 py-2 rounded-full text-sm font-semibold border transition-all ' +
+        (svc === 'items' ? 'bg-blue-600 text-white border-blue-600' : 'bg-white text-gray-600 border-gray-200 hover:border-blue-300 hover:text-blue-600');
+      renderEndpoints();
+      renderCode();
+    }
+
+    function selectEndpoint(ep) {
+      currentEndpoint = ep;
+      renderEndpoints();
+      renderCode();
+    }
+
+    function switchTab(tab) {
+      currentTab = tab;
+      document.getElementById('tab-types').className    = 'tab' + (tab === 'types'    ? ' active' : '');
+      document.getElementById('tab-services').className = 'tab' + (tab === 'services' ? ' active' : '');
+      renderCode();
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+      mermaid.initialize({
+        startOnLoad: true,
+        theme: 'base',
+        securityLevel: 'loose',
+        fontFamily: "'Inter', sans-serif",
+        flowchart: { curve: 'basis', padding: 16 },
+        themeVariables: { fontSize: '13px' },
+      });
+      renderEndpoints();
+      renderCode();
+    });
+  </script>
+</body>
+</html>

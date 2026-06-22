@@ -1,0 +1,34 @@
+{
+  "extends": "./tsconfig.base.json",
+  "compileOnSave": false,
+  "files": [],
+  "references": [
+    {
+      "path": "./apps/backend"
+    },
+    {
+      "path": "./apps/frontend"
+    },
+    {
+      "path": "./libs/items-service-client"
+    },
+    {
+      "path": "./libs/auth-service-client"
+    },
+    {
+      "path": "./libs/openapi-client"
+    },
+    {
+      "path": "./apps/items-service"
+    },
+    {
+      "path": "./apps/auth-service"
+    },
+    {
+      "path": "./libs/notes-service-client"
+    },
+    {
+      "path": "./apps/notes-service"
+    }
+  ]
+}

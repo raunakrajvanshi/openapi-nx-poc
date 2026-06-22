@@ -1,0 +1,28 @@
+{
+  "compilerOptions": {
+    "composite": true,
+    "declarationMap": true,
+    "emitDeclarationOnly": true,
+    "importHelpers": true,
+    "isolatedModules": true,
+    "lib": ["es2022"],
+    "module": "nodenext",
+    "moduleResolution": "nodenext",
+    "noEmitOnError": true,
+    "noFallthroughCasesInSwitch": true,
+    "noImplicitOverride": true,
+    "noImplicitReturns": true,
+    "noUnusedLocals": true,
+    "skipLibCheck": true,
+    "strict": true,
+    "target": "es2022",
+    "customConditions": ["@org/source"],
+    "baseUrl": ".",
+    "paths": {
+      "@org/auth-service-client": ["libs/auth-service-client/src/index.ts"],
+      "@org/items-service-client": ["libs/items-service-client/src/index.ts"],
+      "@org/notes-service-client": ["libs/notes-service-client/src/index.ts"],
+      "@org/openapi-client": ["libs/openapi-client/src/index.ts"]
+    }
+  }
+}

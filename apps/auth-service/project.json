@@ -1,0 +1,21 @@
+{
+  "name": "@org/auth-service",
+  "targets": {
+    "serve": {
+      "executor": "@nx/js:node",
+      "defaultConfiguration": "development",
+      "options": {
+        "buildTarget": "@org/auth-service:build",
+        "watch": true
+      },
+      "configurations": {
+        "development": {
+          "buildTarget": "@org/auth-service:build"
+        },
+        "production": {
+          "buildTarget": "@org/auth-service:build:production"
+        }
+      }
+    }
+  }
+}
